@@ -1,0 +1,46 @@
+{
+  "manifest_version": 3,
+  "name": "QuietTube",
+  "description": "Locally mutes YouTube advertisements and clicks visible, enabled Skip Ad controls.",
+  "version": "1.0.0",
+  "permissions": ["storage", "activeTab"],
+  "host_permissions": ["*://www.youtube.com/*", "*://m.youtube.com/*", "*://music.youtube.com/*"],
+  "action": {
+    "default_title": "QuietTube",
+    "default_popup": "src/popup/popup.html",
+    "default_icon": {
+      "16": "src/assets/icons/icon16.svg",
+      "32": "src/assets/icons/icon32.svg",
+      "48": "src/assets/icons/icon48.svg",
+      "128": "src/assets/icons/icon128.svg"
+    }
+  },
+  "icons": {
+    "16": "src/assets/icons/icon16.svg",
+    "32": "src/assets/icons/icon32.svg",
+    "48": "src/assets/icons/icon48.svg",
+    "128": "src/assets/icons/icon128.svg"
+  },
+  "options_page": "src/options/options.html",
+  "background": {
+    "service_worker": "src/background/service-worker.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["*://www.youtube.com/*", "*://m.youtube.com/*", "*://music.youtube.com/*"],
+      "js": [
+        "src/utils/constants.js",
+        "src/utils/logger.js",
+        "src/utils/storage.js",
+        "src/content/dom-utils.js",
+        "src/content/ad-detector.js",
+        "src/content/audio-manager.js",
+        "src/content/skip-handler.js",
+        "src/content/navigation-handler.js",
+        "src/content/ad-controller.js",
+        "src/content/content.js"
+      ],
+      "run_at": "document_idle"
+    }
+  ]
+}

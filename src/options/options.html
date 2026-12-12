@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuietTube Settings</title>
+  <link rel="stylesheet" href="options.css">
+</head>
+<body>
+  <main class="shell">
+    <header>
+      <div class="logo">Q</div>
+      <div><h1>QuietTube</h1><p>Settings</p></div>
+    </header>
+
+    <section class="settings-card">
+      <label class="setting">
+        <div><strong>Master enable</strong><small>Enable QuietTube on YouTube</small></div>
+        <input id="enabled" type="checkbox">
+      </label>
+      <label class="setting">
+        <div><strong>Auto mute ads</strong><small>Mute ads detected in the YouTube player</small></div>
+        <input id="autoMute" type="checkbox">
+      </label>
+      <label class="setting">
+        <div><strong>Auto skip ads</strong><small>Click only visible, enabled Skip Ad controls</small></div>
+        <input id="autoSkip" type="checkbox">
+      </label>
+      <label class="setting">
+        <div><strong>Restore audio</strong><small>Restore state when an ad ends</small></div>
+        <input id="restoreAudio" type="checkbox">
+      </label>
+      <label class="setting">
+        <div><strong>Show debug logs</strong><small>Print development diagnostics to the console</small></div>
+        <input id="showDebugLogs" type="checkbox">
+      </label>
+      <label class="setting">
+        <div><strong>Notifications</strong><small>Local notification preference</small></div>
+        <select id="notifications">
+          <option value="none">None</option>
+          <option value="ad-muted">Ad muted</option>
+        </select>
+      </label>
+    </section>
+    <p id="saveStatus" class="save-status" role="status"></p>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>

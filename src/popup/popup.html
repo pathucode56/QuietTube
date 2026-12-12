@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuietTube</title>
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="popup">
+    <header class="header">
+      <div class="brand">
+        <div class="logo" aria-hidden="true">Q</div>
+        <div>
+          <h1>QuietTube</h1>
+          <p>YouTube ad control</p>
+        </div>
+      </div>
+      <span id="statusDot" class="status-dot" title="Status"></span>
+    </header>
+
+    <section class="main-control" aria-label="Extension control">
+      <div>
+        <span class="eyebrow">QuietTube</span>
+        <strong id="toggleLabel">Enabled</strong>
+      </div>
+      <button id="masterToggle" class="toggle" type="button" role="switch" aria-checked="true">
+        <span></span>
+      </button>
+    </section>
+
+    <section class="features" aria-label="Features">
+      <article class="feature-card">
+        <span class="feature-icon" aria-hidden="true">M</span>
+        <div><strong>Auto Mute Ads</strong><small id="muteStatus">Enabled</small></div>
+      </article>
+      <article class="feature-card">
+        <span class="feature-icon" aria-hidden="true">S</span>
+        <div><strong>Auto Skip Ads</strong><small id="skipStatus">Enabled</small></div>
+      </article>
+      <article class="feature-card">
+        <span class="feature-icon" aria-hidden="true">R</span>
+        <div><strong>Restore Audio</strong><small id="restoreStatus">Enabled</small></div>
+      </article>
+    </section>
+
+    <section class="status-card" aria-label="Extension status">
+      <div><span>Extension</span><strong id="extensionStatus">Checking...</strong></div>
+      <div><span>YouTube tab</span><strong id="tabStatus">Checking...</strong></div>
+      <div><span>Player state</span><strong id="playerStatus">Unavailable</strong></div>
+    </section>
+
+    <footer>
+      <button id="settingsButton" class="text-button" type="button">Settings</button>
+      <span>v1.0.0</span>
+      <button id="privacyButton" class="text-button" type="button">Privacy</button>
+    </footer>
+  </main>
+  <script src="popup.js"></script>
+</body>
+</html>
