@@ -5,18 +5,25 @@
   const domUtils = root.QuietTubeDomUtils;
 
   class SkipHandler {
-    constructor() {
+    constructor(isAdActive = () => false, onSkipClicked = () => {}) {
+      this.isAdActive = isAdActive;
+      this.onSkipClicked = onSkipClicked;
       this.observer = null;
       this.player = null;
       this.running = false;
       this.pendingFrame = null;
-      this.clickedElements = new WeakSet();
+      this.clickedThisAd = false;
+      this.clickedButtons = new WeakSet();
+      this.lastClickedButton = null;
     }
 
     start() {
-      this.stop();
-      this.running = true;
-      this.player = domUtils.findPlayer();
+      const currentPlayer = domUtils.findPlayer();
+      if (this.running && this.player === currentPlayer && this.isAdActive()) return;
+      this.pause();
+      this.running = Boolean(this.isAdActive());
+      if (!this.running) return;
+      this.player = currentPlayer;
       if (!this.player) return;
       this.observer = new MutationObserver(() => this.scheduleCheck());
       this.observer.observe(this.player, {
@@ -37,6 +44,7 @@
     }
 
     findButton() {
+      if (!this.isAdActive()) return null;
       const player = domUtils.findPlayer();
       if (!player) return null;
       for (const selector of constants.SELECTORS.skipButtons) {
@@ -49,15 +57,30 @@
     }
 
     check() {
-      if (!this.running) return false;
+      if (!this.running || !this.isAdActive()) return false;
       const button = this.findButton();
-      if (!button || this.clickedElements.has(button)) return false;
-      this.clickedElements.add(button);
+      if (!button || this.clickedButtons.has(button) || typeof button.click !== "function") return false;
+      if (this.lastClickedButton?.isConnected) return false;
+      this.clickedButtons.add(button);
+      this.clickedThisAd = true;
+      this.lastClickedButton = button;
       button.click();
+      this.onSkipClicked();
       return true;
     }
 
     stop() {
+      this.pause();
+      this.beginAd();
+    }
+
+    beginAd() {
+      this.clickedThisAd = false;
+      this.clickedButtons = new WeakSet();
+      this.lastClickedButton = null;
+    }
+
+    pause() {
       this.running = false;
       if (this.observer) {
         this.observer.disconnect();

@@ -56,6 +56,7 @@
       logger.setEnabled(settings.showDebugLogs);
       if (settings.enabled) {
         if (!this.running) this.start(settings);
+        else if (this.detector.adActive) this.applyAdFeatures();
       } else {
         this.stop();
       }
@@ -65,20 +66,54 @@
       if (!this.running) return;
       if (adDetected) {
         this.state = constants.STATES.AD_DETECTED;
-        if (this.settings.autoMute) {
-          const video = domUtils.findVideo(domUtils.findPlayer());
-          if (video) {
-            this.audio.captureAndMute(video);
-            this.state = constants.STATES.AD_MUTED;
-          }
-        }
-        if (this.settings.autoSkip) {
-          this.state = constants.STATES.WAITING_FOR_SKIP;
-          this.skip.start();
-        }
+        this.skip?.beginAd();
+        this.applyAdFeatures();
       } else {
         this.endAd();
       }
+    }
+
+    applyAdFeatures() {
+      if (!this.running || !this.detector?.adActive) return;
+      const video = domUtils.findVideo(domUtils.findPlayer());
+      if (this.settings.autoMute && video) {
+        this.audio.captureAndMute(video);
+        this.state = constants.STATES.AD_MUTED;
+      } else {
+        this.audio.reset();
+      }
+      if (this.settings.autoSkip) {
+        this.state = this.skip.clickedThisAd
+          ? constants.STATES.SKIP_CLICKED
+          : constants.STATES.WAITING_FOR_SKIP;
+        this.skip.start();
+      } else {
+        this.skip.pause();
+      }
+    }
+
+    onSkipClicked() {
+      if (this.running && this.detector?.adActive) this.state = constants.STATES.SKIP_CLICKED;
+    }
+
+    onPlayerChange() {
+      if (this.detector?.adActive) this.applyAdFeatures();
+    }
+
+    onNavigation(phase) {
+      if (phase === "start") {
+        this.skip?.stop();
+        this.detector?.stop();
+        this.audio?.reset();
+        this.state = constants.STATES.IDLE;
+        return;
+      }
+      if (!this.running) return;
+      this.skip?.stop();
+      this.detector?.stop();
+      this.audio?.reset();
+      this.state = constants.STATES.IDLE;
+      this.detector?.start();
     }
 
     endAd() {
@@ -88,34 +123,30 @@
       if (this.settings.restoreAudio) {
         this.state = constants.STATES.RESTORING_AUDIO;
         this.restoreAudio();
+      } else {
+        this.audio?.discard();
       }
       this.state = constants.STATES.NORMAL_VIDEO;
     }
 
     restoreAudio() {
-      const video = domUtils.findVideo(domUtils.findPlayer());
-      this.audio?.restore(video);
+      this.audio?.restore();
     }
 
     resetForNavigation() {
-      if (!this.running) return;
-      this.skip?.stop();
-      this.restoreAudio();
-      this.audio?.reset();
-      this.state = constants.STATES.IDLE;
-      this.detector.resetForNavigation();
+      this.onNavigation("change");
     }
 
     getStatus() {
       const player = domUtils.findPlayer();
-      let playerState = "unavailable";
-      if (player) {
-        playerState = this.detector?.adActive ? "ad detected" : "normal video";
-      }
-      if (!this.running) playerState = "unavailable";
+      const playerState = !player
+        ? "unavailable"
+        : this.detector?.detect(player).ad ? "ad detected" : "normal video";
       return {
         enabled: Boolean(this.settings?.enabled),
-        youTubeTab: Boolean(player),
+        youTubeTab: true,
+        playerAvailable: Boolean(player),
+        monitoring: this.running,
         playerState,
         state: this.state
       };

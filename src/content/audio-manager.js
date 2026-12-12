@@ -1,73 +1,81 @@
 (function (root) {
   "use strict";
 
-  const domUtils = root.QuietTubeDomUtils;
-
   class AudioManager {
     constructor() {
       this.baseline = null;
-      this.extensionMuted = false;
-      this.extensionVolume = null;
+      this.video = null;
+      this.lastObservedMuted = null;
+      this.userChangedMute = false;
+      this.onVolumeChange = null;
     }
 
     captureAndMute(video) {
       if (!video) return false;
-      if (this.baseline) return this.extensionMuted;
+      if (this.baseline && this.video === video) return true;
+      if (this.baseline) this.restore();
 
       this.baseline = {
         muted: Boolean(video.muted),
         volume: typeof video.volume === "number" ? video.volume : 1
       };
+      this.video = video;
+      this.lastObservedMuted = Boolean(video.muted);
+      this.userChangedMute = false;
+      this.onVolumeChange = () => {
+        const currentMuted = Boolean(video.muted);
+        if (currentMuted !== this.lastObservedMuted) this.userChangedMute = true;
+        this.lastObservedMuted = currentMuted;
+      };
+      video.addEventListener?.("volumechange", this.onVolumeChange);
 
       if (!video.muted) {
+        this.lastObservedMuted = true;
         video.muted = true;
-        this.extensionMuted = true;
-      } else {
-        this.extensionMuted = false;
-      }
-      if (typeof video.volume === "number" && video.volume > 0) {
-        this.extensionVolume = video.volume;
-        video.volume = 0;
       }
       return true;
     }
 
-    restore(video) {
+    restore() {
       if (!this.baseline) return false;
-
-      if (this.extensionMuted) {
-        if (Boolean(video?.muted) === true) video.muted = this.baseline.muted;
+      const managedVideo = this.video;
+      if (managedVideo && this.onVolumeChange) {
+        managedVideo.removeEventListener?.("volumechange", this.onVolumeChange);
       }
-      if (this.extensionVolume !== null && typeof video?.volume === "number") {
-        if (video.volume === 0) {
-          video.volume = this.extensionVolume;
-        }
+      if (managedVideo && !this.userChangedMute && Boolean(managedVideo.muted) !== this.baseline.muted) {
+        managedVideo.muted = this.baseline.muted;
       }
 
       this.baseline = null;
-      this.extensionMuted = false;
-      this.extensionVolume = null;
+      this.video = null;
+      this.lastObservedMuted = null;
+      this.userChangedMute = false;
+      this.onVolumeChange = null;
       return true;
     }
 
-    reset(video) {
-      let resolvedVideo = video || null;
-      if (!resolvedVideo && typeof document !== "undefined" && domUtils?.findVideo) {
-        try {
-          resolvedVideo = domUtils.findVideo(domUtils.findPlayer());
-        } catch (_) {}
-      }
-      if (this.baseline) this.restore(resolvedVideo);
+    reset() {
+      if (this.baseline) this.restore();
       this.baseline = null;
-      this.extensionMuted = false;
-      this.extensionVolume = null;
+    }
+
+    discard() {
+      if (this.video && this.onVolumeChange) {
+        this.video.removeEventListener?.("volumechange", this.onVolumeChange);
+      }
+      this.baseline = null;
+      this.video = null;
+      this.lastObservedMuted = null;
+      this.userChangedMute = false;
+      this.onVolumeChange = null;
     }
 
     getSnapshot(video) {
       return {
         baseline: this.baseline ? { ...this.baseline } : null,
         currentlyMuted: Boolean(video?.muted),
-        volume: typeof video?.volume === "number" ? video.volume : null
+        volume: typeof video?.volume === "number" ? video.volume : null,
+        userChangedMute: this.userChangedMute
       };
     }
   }

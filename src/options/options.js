@@ -23,7 +23,10 @@ async function load() {
   try {
     const stored = await chrome.storage.local.get(STORAGE_KEY);
     settings = validate(stored[STORAGE_KEY]);
-  } catch (_) {}
+  } catch (error) {
+    document.getElementById("saveStatus").textContent = "Could not load settings; defaults are shown.";
+    console.error("[QuietTube] Could not load options", error);
+  }
   document.getElementById("enabled").checked = settings.enabled;
   document.getElementById("autoMute").checked = settings.autoMute;
   document.getElementById("autoSkip").checked = settings.autoSkip;
@@ -41,12 +44,15 @@ async function save() {
     showDebugLogs: document.getElementById("showDebugLogs").checked,
     notifications: document.getElementById("notifications").value
   });
-  await chrome.storage.local.set({ [STORAGE_KEY]: settings });
-  document.getElementById("saveStatus").textContent = "Saved";
-  setTimeout(() => { document.getElementById("saveStatus").textContent = ""; }, 1500);
   try {
-    chrome.runtime.sendMessage({ type: "quiettube:settings-changed" });
-  } catch (_) {}
+    await chrome.storage.local.set({ [STORAGE_KEY]: settings });
+    document.getElementById("saveStatus").textContent = "Saved";
+  } catch (error) {
+    document.getElementById("saveStatus").textContent = "Could not save settings. Check extension storage.";
+    console.error("[QuietTube] Failed to save options", error);
+    return;
+  }
+  setTimeout(() => { document.getElementById("saveStatus").textContent = ""; }, 1500);
 }
 
 document.querySelectorAll("input, select").forEach((control) => {

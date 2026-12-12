@@ -9,50 +9,54 @@
     constructor(onStateChange) {
       this.onStateChange = onStateChange;
       this.observer = null;
+      this.hostObserver = null;
+      this.hostParentObserver = null;
+      this.parentObserver = null;
       this.player = null;
+      this.host = null;
       this.adActive = false;
+      this.lastEvaluatedPlayer = null;
+      this.lastEvaluatedVideo = null;
       this.pendingFrame = null;
     }
 
     detect(player = domUtils.findPlayer()) {
       if (!player) return { ad: false, ambiguous: true };
 
-      const strongClass = constants.SELECTORS.adStateClasses.some((name) => {
-        if (name === "ad-ui-hidden") return false;
-        return player.classList.contains(name);
-      });
-      const hasAdAttribute = player.getAttribute("data-ad-status") === "present"
-        || player.getAttribute("data-ad-showing") === "true";
-
-      let visibleAdModule = false;
-      for (const selector of constants.SELECTORS.adModule) {
-        const element = player.querySelector(selector);
-        if (element && domUtils.isVisible(element)) {
-          visibleAdModule = true;
-          break;
-        }
-      }
-
-      const ad = Boolean(strongClass || hasAdAttribute || visibleAdModule);
-      return { ad, ambiguous: !strongClass && !hasAdAttribute && !visibleAdModule };
+      const hasClassState = constants.SELECTORS.adStateClasses.some((name) => player.classList.contains(name));
+      const status = player.getAttribute("data-ad-status");
+      const hasAdAttribute = player.getAttribute("data-ad-showing") === "true"
+        || status === "present"
+        || status === "playing";
+      const ad = Boolean(hasClassState || hasAdAttribute);
+      return { ad, ambiguous: !ad };
     }
 
     start() {
       this.stop();
+      this.host = domUtils.findPlayerHost();
       this.player = domUtils.findPlayer();
-      if (!this.player) {
-        this.pendingFrame = requestAnimationFrame(() => {
-          this.pendingFrame = null;
-          this.player = domUtils.findPlayer();
-          if (this.player) {
-            this.installObserver();
-            this.evaluate();
-          }
-        });
-        return;
-      }
-      this.installObserver();
+      if (this.host) this.installHostObserver();
+      if (this.player) this.installObserver();
       this.evaluate();
+    }
+
+    installHostObserver() {
+      if (!this.host) return;
+      this.hostObserver = new MutationObserver(() => this.scheduleEvaluation());
+      this.hostObserver.observe(this.host, { childList: true });
+    }
+
+    installHostParentObserver() {
+      if (!this.host?.parentNode) return;
+      this.hostParentObserver = new MutationObserver(() => this.scheduleEvaluation());
+      this.hostParentObserver.observe(this.host.parentNode, { childList: true });
+    }
+
+    installParentObserver() {
+      if (!this.player?.parentNode || this.player.parentNode === this.host) return;
+      this.parentObserver = new MutationObserver(() => this.scheduleEvaluation());
+      this.parentObserver.observe(this.player.parentNode, { childList: true });
     }
 
     installObserver() {
@@ -74,18 +78,42 @@
     }
 
     evaluate() {
+      const host = domUtils.findPlayerHost();
+      if (host !== this.host) {
+        this.stopHostObserver();
+        this.stopHostParentObserver();
+        this.host = host;
+        this.installHostObserver();
+        this.installHostParentObserver();
+      } else if (!this.hostParentObserver) {
+        this.installHostParentObserver();
+      }
+
       const player = domUtils.findPlayer();
       if (!player) {
-        this.setAdState(false);
+        this.stopObserver();
+        this.stopParentObserver();
+        this.player = null;
         return;
       }
       if (player !== this.player) {
         this.player = player;
         this.stopObserver();
         this.installObserver();
+        this.stopParentObserver();
+        this.installParentObserver();
+      } else if (!this.parentObserver) {
+        this.installParentObserver();
       }
       const result = this.detect(player);
       this.setAdState(result.ad);
+      const video = domUtils.findVideo(player);
+      if (player !== this.lastEvaluatedPlayer || video !== this.lastEvaluatedVideo) {
+        const notifyPlayerChange = this.lastEvaluatedPlayer !== null;
+        this.lastEvaluatedPlayer = player;
+        this.lastEvaluatedVideo = video;
+        if (notifyPlayerChange) this.onPlayerChange?.(player);
+      }
     }
 
     setAdState(nextState) {
@@ -102,19 +130,49 @@
       }
     }
 
+    stopParentObserver() {
+      if (this.parentObserver) {
+        this.parentObserver.disconnect();
+        this.parentObserver = null;
+      }
+    }
+
     stop() {
       this.stopObserver();
+      this.stopParentObserver();
+      if (this.hostObserver) {
+        this.hostObserver.disconnect();
+        this.hostObserver = null;
+      }
+      this.stopHostParentObserver();
       if (this.pendingFrame !== null) {
         cancelAnimationFrame(this.pendingFrame);
         this.pendingFrame = null;
       }
       this.player = null;
+      this.lastEvaluatedPlayer = null;
+      this.lastEvaluatedVideo = null;
+      this.host = null;
       this.adActive = false;
     }
 
     resetForNavigation() {
       this.stop();
       this.start();
+    }
+
+    stopHostObserver() {
+      if (this.hostObserver) {
+        this.hostObserver.disconnect();
+        this.hostObserver = null;
+      }
+    }
+
+    stopHostParentObserver() {
+      if (this.hostParentObserver) {
+        this.hostParentObserver.disconnect();
+        this.hostParentObserver = null;
+      }
     }
   }
 

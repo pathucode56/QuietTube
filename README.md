@@ -4,11 +4,11 @@ QuietTube is a Manifest V3 Chrome extension that improves YouTube playback by mu
 
 ## Features
 
-- Multiple, conservative YouTube ad-state signals
+- Conservative detection using active player classes and explicit ad-state attributes
 - Automatic ad mute with state-based audio restoration
-- Official, visible, enabled Skip Ad button interaction
+- Official Skip Ad class selectors, checked for visibility and enabled state; repeated clicks on the same control are suppressed
 - YouTube SPA navigation support
-- Popup master control and real player/status reporting
+- Popup master control and separate YouTube-tab/player status reporting
 - Persistent settings page
 - No ad-network blocking, ad circumvention, tracking, or background telemetry
 
@@ -16,9 +16,9 @@ QuietTube is a Manifest V3 Chrome extension that improves YouTube playback by mu
 
 The content script uses a small state machine and separate modules:
 
-- `ad-detector.js` observes the player and detects strong ad-state signals
+- `ad-detector.js` observes the active player and nearby player host; generic visible overlays are not enough to classify an ad
 - `ad-controller.js` coordinates state transitions and cleanup
-- `audio-manager.js` captures/restores player mute and volume state
+- `audio-manager.js` captures mute state, leaves volume unchanged, and preserves in-ad user mute/volume adjustments
 - `skip-handler.js` finds and clicks only visible, enabled skip controls
 - `navigation-handler.js` resets stale state on YouTube navigation
 - `dom-utils.js` centralizes player and button DOM helpers
@@ -42,13 +42,13 @@ See the `src/` layout for content, background, popup, options, utilities, and ic
 
 - Open the QuietTube popup to enable or disable the extension.
 - Use **Settings** for mute, skip, restore, logging, and notification preferences.
+- The notification preference is currently stored but does not trigger browser notifications.
 - Manual skipping remains available whenever YouTube does not expose a usable control.
 
 ## Permissions
 
 - `storage`: persist validated user settings locally.
-- `activeTab`: allow the popup to inspect the active YouTube tab and communicate with its content script.
-- YouTube host permissions: run DOM interaction only on YouTube watch/player pages, including YouTube Music.
+- YouTube host permissions: limit the content script and popup tab status access to YouTube domains, including YouTube Music. `activeTab` and the broad `tabs` permission are not requested.
 - No broad host access, network blocking, tabs history, debugger, cookies, downloads, or scripting permission is requested.
 
 ## Testing
@@ -58,30 +58,32 @@ npm test
 npm run check
 ```
 
-Tests use Node's built-in test runner and do not require live YouTube pages. Add browser manual QA for real YouTube DOM variations.
+Tests use Node's built-in test runner and mocked DOM elements. `npm run check` runs `node --check` over all JavaScript files in `src/`, `tests/`, and `scripts/`. The automated suite does not load a live YouTube player.
 
 ### Manual YouTube QA
 
 1. Load the extension unpacked.
 2. Open YouTube and start a normal video.
 3. Confirm the popup reports “normal video”.
-4. Play a skippable ad; confirm mute and skip behavior.
-5. Repeat with a non-skippable ad; confirm the extension does not click unrelated controls.
-6. Verify original mute and volume return after the ad.
-7. Navigate to another video without reloading.
-8. Disable QuietTube while an ad is playing and confirm audio is restored safely.
+4. If an ad is served, check mute and the official Skip Ad control.
+5. Repeat with a non-skippable ad; confirm no unrelated controls are clicked.
+6. Check original mute state, user mute/volume adjustments, and audio restoration.
+7. Navigate to another video without reloading and observe player replacement.
+8. Change options during playback and confirm the content script responds.
+9. Disable QuietTube during an ad and confirm audio restoration.
 
 ## Known limitations
 
 - YouTube DOM classes and controls can change.
-- Detection is intentionally conservative and may miss ads with ambiguous or inaccessible DOM state.
+- Automated tests establish behavior for mocked DOM signals, not current live YouTube markup. Detection is intentionally conservative and may miss ads with ambiguous or inaccessible DOM state.
 - Non-skippable advertisements cannot be defeated or bypassed.
-- The extension does not guarantee restoration if YouTube replaces the player or a user changes the audio element directly.
+- SPA navigation and player replacement are covered by handler tests but have not been verified against a live YouTube session in this review.
+- Audio tests cover muted state and volume changes in a mock video. Real player controls, browser media policies, and site-driven changes still need manual verification.
 - Some localized or experimental YouTube layouts may not expose recognized controls.
 
 ## Troubleshooting
 
-- If status says “Not detected”, confirm the active tab is YouTube and reload the page after installing or updating the extension.
+- If status says “Reload required”, reload the YouTube tab after installing or updating the extension.
 - If a setting does not apply, open Developer Tools and enable debug logs in Settings.
 - Remove and re-add the unpacked extension if Chrome cached an older manifest.
 - On YouTube, use the browser reload button after changing content-script files during development.

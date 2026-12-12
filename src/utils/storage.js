@@ -25,7 +25,12 @@
     try {
       const result = await storageArea.get(STORAGE_KEY);
       return validateSettings(result && result[STORAGE_KEY]);
-    } catch (_) {
+    } catch (error) {
+      if (root.QuietTubeLogger) {
+        root.QuietTubeLogger.error("Could not read settings; using defaults", error);
+      } else {
+        console.error("[QuietTube] Could not read settings; using defaults", error);
+      }
       return validateSettings();
     }
   }

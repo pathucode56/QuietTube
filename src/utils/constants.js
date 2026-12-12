@@ -24,40 +24,24 @@
     }),
     SELECTORS: Object.freeze({
       player: [
-        "ytd-player",
         "#movie_player",
-        ".html5-video-player",
-        "#ytd-player"
+        ".html5-video-player"
       ],
-      adModule: [
-        ".video-ads",
-        ".ytp-ad-module",
-        ".ytp-ad-player-overlay",
-        "[data-ad-type]",
-        ".ytp-ad-text",
-        ".ytp-ad-message-container"
+      playerHost: [
+        "ytd-player",
+        "#player-container-inner"
       ],
       adStateClasses: [
         "ad-showing",
-        "ad-interrupting",
-        "ad-created",
-        "ad-playing",
-        "ad-preview",
-        "ad-ui-hidden"
+        "ad-interrupting"
       ],
       skipButtons: [
-        ".ytp-ad-skip-button",
-        ".ytp-ad-skip-button-modern",
-        ".ytp-skip-ad-button",
         "button.ytp-ad-skip-button",
-        "[data-announce='Skip ad']",
-        "[aria-label*='Skip ad' i]",
-        "[aria-label*='Skip Ad' i]",
-        "[aria-label*='Überspring' i]",
-        "[aria-label*='Saltar' i]",
-        "[aria-label*='Passer' i]"
+        ".ytp-ad-skip-button",
+        "button.ytp-ad-skip-button-modern",
+        ".ytp-ad-skip-button-modern"
       ],
-      video: ["video.html5-main-video", "#movie_player video", "video"]
+      video: ["video.html5-main-video", "video"]
     }),
     MESSAGES: Object.freeze({
       GET_STATUS: "quiettube:get-status",

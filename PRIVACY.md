@@ -13,6 +13,8 @@ QuietTube stores only extension settings in `chrome.storage.local`, including:
 - Debug logging preference
 - Notification preference
 
+The notification preference is stored for the settings UI but does not currently cause notifications to be shown.
+
 The extension does not store YouTube watch history, video URLs, account identifiers, ad identifiers, or browsing history.
 
 ## Information processed
@@ -25,7 +27,7 @@ QuietTube uses no third-party analytics, remote code, APIs, telemetry, cookies, 
 
 ## Permissions
 
-Storage is used for settings. Active-tab access is used by the popup to identify the current YouTube tab and report real content-script state. Host access is limited to YouTube domains.
+The `storage` permission stores settings. YouTube host access lets the extension inspect the active tab's YouTube URL and communicate with the declared content script. The extension does not request `activeTab`, the broad `tabs` permission, or access to other sites.
 
 ## Removal
 

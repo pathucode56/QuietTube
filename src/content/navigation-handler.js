@@ -6,43 +6,55 @@
       this.onNavigation = onNavigation;
       this.lastUrl = location.href;
       this.listeners = [];
+      this.navigating = false;
     }
 
     start() {
       this.stop();
-      const checkUrl = () => {
-        if (location.href !== this.lastUrl) {
-          this.lastUrl = location.href;
-          this.onNavigation();
-        }
-      };
-      const onNavigate = () => {
+      const onStart = () => {
+        if (this.navigating) return;
+        this.navigating = true;
         this.lastUrl = location.href;
-        this.onNavigation();
+        this.onNavigation("start");
+      };
+      const onFinish = () => {
+        const url = location.href;
+        if (!this.navigating && url === this.lastUrl) return;
+        this.lastUrl = location.href;
+        const phase = this.navigating ? "finish" : "change";
+        this.navigating = false;
+        this.onNavigation(phase);
+      };
+      const onPopState = () => {
+        if (location.href === this.lastUrl) return;
+        this.lastUrl = location.href;
+        this.navigating = false;
+        this.onNavigation("change");
       };
 
-      window.addEventListener("yt-navigate-start", onNavigate);
-      window.addEventListener("yt-navigate-finish", onNavigate);
-      window.addEventListener("popstate", onNavigate);
+      for (const target of [window, document]) {
+        target.addEventListener("yt-navigate-start", onStart);
+        target.addEventListener("yt-navigate-finish", onFinish);
+        this.listeners.push(
+          [target, "yt-navigate-start", onStart],
+          [target, "yt-navigate-finish", onFinish]
+        );
+      }
+      window.addEventListener("popstate", onPopState);
+      window.addEventListener("hashchange", onPopState);
       this.listeners.push(
-        ["yt-navigate-start", onNavigate],
-        ["yt-navigate-finish", onNavigate],
-        ["popstate", onNavigate]
+        [window, "popstate", onPopState],
+        [window, "hashchange", onPopState]
       );
-      this.urlObserver = new MutationObserver(checkUrl);
-      this.urlObserver.observe(document, { subtree: true, childList: true });
-      this.lastUrl = location.href;
+      this.navigating = false;
     }
 
     stop() {
-      for (const [eventName, listener] of this.listeners) {
-        window.removeEventListener(eventName, listener);
+      for (const [target, eventName, listener] of this.listeners) {
+        target.removeEventListener(eventName, listener);
       }
       this.listeners = [];
-      if (this.urlObserver) {
-        this.urlObserver.disconnect();
-        this.urlObserver = null;
-      }
+      this.navigating = false;
     }
 
     reset() {

@@ -10,9 +10,10 @@
 
   const controller = new root.QuietTubeAdController();
   const detector = new root.QuietTubeAdDetector((adDetected) => controller.onAdState(adDetected));
+  detector.onPlayerChange = () => controller.onPlayerChange();
   const audio = new root.QuietTubeAudioManager();
-  const skip = new root.QuietTubeSkipHandler();
-  const navigation = new root.QuietTubeNavigationHandler(() => controller.resetForNavigation());
+  const skip = new root.QuietTubeSkipHandler(() => detector.adActive, () => controller.onSkipClicked());
+  const navigation = new root.QuietTubeNavigationHandler((phase) => controller.onNavigation(phase));
 
   controller.setComponents(detector, audio, skip, navigation);
 
@@ -43,6 +44,9 @@
           logger.error("Failed to persist enable setting", error);
           sendResponse(controller.getStatus());
         });
+      }).catch((error) => {
+        logger.error("Failed to update enable setting", error);
+        sendResponse({ ...controller.getStatus(), error: "Could not update QuietTube settings." });
       });
       return true;
     }
@@ -51,11 +55,20 @@
       storage.getSettings().then((settings) => {
         controller.updateSettings(settings);
         sendResponse(controller.getStatus());
+      }).catch((error) => {
+        logger.error("Failed to refresh settings", error);
+        sendResponse(controller.getStatus());
       });
       return true;
     }
 
     return false;
+  });
+
+  chrome.storage.onChanged.addListener((changes, areaName) => {
+    if (areaName !== "local" || !changes[constants.STORAGE_KEY]) return;
+    const settings = storage.validateSettings(changes[constants.STORAGE_KEY].newValue);
+    controller.updateSettings(settings);
   });
 
   initialize();
