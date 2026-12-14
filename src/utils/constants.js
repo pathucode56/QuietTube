@@ -39,7 +39,11 @@
         "button.ytp-ad-skip-button",
         ".ytp-ad-skip-button",
         "button.ytp-ad-skip-button-modern",
-        ".ytp-ad-skip-button-modern"
+        ".ytp-ad-skip-button-modern",
+        "button.ytp-skip-ad-button",
+        ".ytp-skip-ad-button",
+        "button.ytp-ad-skip-button-slot",
+        ".ytp-ad-skip-button-slot"
       ],
       video: ["video.html5-main-video", "video"]
     }),

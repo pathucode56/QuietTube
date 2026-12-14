@@ -128,3 +128,31 @@ test("SPA navigation restores audio, clears stale state, and restarts detection"
   assert.equal(context.controller.running, true);
   context.cleanup();
 });
+
+test("two and three consecutive ad detections keep the same video muted", () => {
+  const context = setupController();
+  context.detector.adActive = true;
+  context.controller.onAdState(true);
+  assert.equal(context.video.muted, true);
+  context.controller.onAdState(true);
+  assert.equal(context.video.muted, true);
+  context.controller.onAdState(true);
+  assert.equal(context.video.muted, true);
+  context.detector.adActive = false;
+  context.controller.onAdState(false);
+  assert.equal(context.video.muted, false);
+  context.cleanup();
+});
+
+test("mid-roll transition applies mute and skip handlers without navigation", () => {
+  const context = setupController();
+  assert.equal(context.controller.state, global.QuietTubeConstants.STATES.IDLE);
+  context.detector.adActive = true;
+  context.controller.onAdState(true);
+  assert.equal(context.video.muted, true);
+  assert.equal(context.calls.skipStarted, 1);
+  context.detector.adActive = false;
+  context.controller.onAdState(false);
+  assert.equal(context.video.muted, false);
+  context.cleanup();
+});

@@ -97,7 +97,10 @@
     }
 
     onPlayerChange() {
-      if (this.detector?.adActive) this.applyAdFeatures();
+      if (this.detector?.adActive) {
+        this.skip?.beginAd();
+        this.applyAdFeatures();
+      }
     }
 
     onNavigation(phase) {

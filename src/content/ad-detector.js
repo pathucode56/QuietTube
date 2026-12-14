@@ -12,12 +12,14 @@
       this.hostObserver = null;
       this.hostParentObserver = null;
       this.parentObserver = null;
+      this.documentObserver = null;
       this.player = null;
       this.host = null;
       this.adActive = false;
       this.lastEvaluatedPlayer = null;
       this.lastEvaluatedVideo = null;
       this.pendingFrame = null;
+      this.retryTimer = null;
     }
 
     detect(player = domUtils.findPlayer()) {
@@ -38,7 +40,9 @@
       this.player = domUtils.findPlayer();
       if (this.host) this.installHostObserver();
       if (this.player) this.installObserver();
+      this.installDocumentObserver();
       this.evaluate();
+      this.scheduleRetry();
     }
 
     installHostObserver() {
@@ -57,6 +61,22 @@
       if (!this.player?.parentNode || this.player.parentNode === this.host) return;
       this.parentObserver = new MutationObserver(() => this.scheduleEvaluation());
       this.parentObserver.observe(this.player.parentNode, { childList: true });
+    }
+
+    installDocumentObserver() {
+      if (typeof document === "undefined" || !document?.body) return;
+      if (this.documentObserver) this.documentObserver.disconnect();
+      this.documentObserver = new MutationObserver(() => this.scheduleEvaluation());
+      this.documentObserver.observe(document.body, { childList: true, subtree: true });
+    }
+
+    scheduleRetry() {
+      if (this.retryTimer !== null) return;
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        this.evaluate();
+        this.scheduleRetry();
+      }, 500);
     }
 
     installObserver() {
@@ -140,6 +160,10 @@
     stop() {
       this.stopObserver();
       this.stopParentObserver();
+      if (this.documentObserver) {
+        this.documentObserver.disconnect();
+        this.documentObserver = null;
+      }
       if (this.hostObserver) {
         this.hostObserver.disconnect();
         this.hostObserver = null;
@@ -148,6 +172,10 @@
       if (this.pendingFrame !== null) {
         cancelAnimationFrame(this.pendingFrame);
         this.pendingFrame = null;
+      }
+      if (this.retryTimer !== null) {
+        clearTimeout(this.retryTimer);
+        this.retryTimer = null;
       }
       this.player = null;
       this.lastEvaluatedPlayer = null;

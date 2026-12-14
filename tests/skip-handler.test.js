@@ -149,3 +149,30 @@ test("can handle a second ad after the first official skip control is removed", 
   handler.stop();
   global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
 });
+
+test("rebinds and recovers when the skip player is replaced", () => {
+  const button = makeButton();
+  let player = {
+    querySelectorAll(selector) {
+      return selector === ".ytp-ad-skip-button" ? [button] : [];
+    }
+  };
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  global.QuietTubeDomUtils.findPlayer = () => player;
+  const handler = new SkipHandler(() => true);
+  handler.start();
+  assert.equal(button.clicks, 1);
+  const replacementButton = makeButton();
+  player = {
+    querySelectorAll(selector) {
+      return selector === ".ytp-ad-skip-button" ? [replacementButton] : [];
+    }
+  };
+  handler.check();
+  assert.equal(replacementButton.clicks, 1);
+  handler.beginAd();
+  handler.check();
+  assert.equal(replacementButton.clicks, 2);
+  handler.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+});

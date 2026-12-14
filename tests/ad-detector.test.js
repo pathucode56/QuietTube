@@ -142,3 +142,38 @@ test("notifies the controller when a video element appears or is replaced", () =
   global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
   global.QuietTubeDomUtils.findVideo = originalFindVideo;
 });
+
+test("mid-roll transition is detected while observers remain active", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  let currentPlayer = player([]);
+  const transitions = [];
+  global.QuietTubeDomUtils.findPlayer = () => currentPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  const detector = new AdDetector((active) => transitions.push(active));
+  detector.evaluate();
+  currentPlayer = player(["ad-interrupting"]);
+  detector.evaluate();
+  assert.deepEqual(transitions, [true]);
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});
+
+test("missing player is recovered by retry logic", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  let currentPlayer = null;
+  global.QuietTubeDomUtils.findPlayer = () => currentPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  const detector = new AdDetector(() => {});
+  detector.start();
+  assert.equal(detector.player, null);
+  currentPlayer = player(["ad-showing"]);
+  detector.evaluate();
+  assert.equal(detector.player, currentPlayer);
+  assert.equal(detector.adActive, true);
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});

@@ -80,6 +80,7 @@ Tests use Node's built-in test runner and mocked DOM elements. `npm run check` r
 - SPA navigation and player replacement are covered by handler tests but have not been verified against a live YouTube session in this review.
 - Audio tests cover muted state and volume changes in a mock video. Real player controls, browser media policies, and site-driven changes still need manual verification.
 - Some localized or experimental YouTube layouts may not expose recognized controls.
+- Live Chrome QA should cover pre-roll, mid-roll, consecutive ads, player replacement, and audio restoration.
 
 ## Troubleshooting
 

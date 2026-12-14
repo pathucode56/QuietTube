@@ -89,3 +89,29 @@ test("replaced player restores the old video and captures the new video", () => 
   manager.restore();
   assert.equal(newVideo.muted, false);
 });
+
+test("second and third consecutive ad checks keep the same video muted", () => {
+  const manager = new AudioManager();
+  const video = makeVideo(false, 0.8);
+  manager.captureAndMute(video);
+  assert.equal(video.muted, true);
+  manager.captureAndMute(video);
+  assert.equal(video.muted, true);
+  manager.captureAndMute(video);
+  assert.equal(video.muted, true);
+  manager.restore();
+  assert.equal(video.muted, false);
+});
+
+test("does not re-mute after the user manually unmutes during consecutive ads", () => {
+  const manager = new AudioManager();
+  const video = makeVideo(false, 0.7);
+  manager.captureAndMute(video);
+  video.muted = false;
+  manager.captureAndMute(video);
+  assert.equal(video.muted, false);
+  manager.captureAndMute(video);
+  assert.equal(video.muted, false);
+  manager.restore();
+  assert.equal(video.muted, false);
+});

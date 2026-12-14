@@ -12,6 +12,7 @@
       this.player = null;
       this.running = false;
       this.pendingFrame = null;
+      this.retryTimer = null;
       this.clickedThisAd = false;
       this.clickedButtons = new WeakSet();
       this.lastClickedButton = null;
@@ -19,12 +20,22 @@
 
     start() {
       const currentPlayer = domUtils.findPlayer();
-      if (this.running && this.player === currentPlayer && this.isAdActive()) return;
+      if (this.running && this.player === currentPlayer && this.isAdActive()) {
+        this.scheduleRetry();
+        return;
+      }
       this.pause();
       this.running = Boolean(this.isAdActive());
       if (!this.running) return;
       this.player = currentPlayer;
+      if (this.player) this.installObserver();
+      this.check();
+      this.scheduleRetry();
+    }
+
+    installObserver() {
       if (!this.player) return;
+      if (this.observer) this.observer.disconnect();
       this.observer = new MutationObserver(() => this.scheduleCheck());
       this.observer.observe(this.player, {
         attributes: true,
@@ -32,7 +43,25 @@
         childList: true,
         subtree: true
       });
-      this.check();
+    }
+
+    scheduleRetry() {
+      if (!this.running || this.retryTimer !== null) return;
+      this.retryTimer = setTimeout(() => {
+        this.retryTimer = null;
+        if (!this.running || !this.isAdActive()) return;
+        const currentPlayer = domUtils.findPlayer();
+        if (currentPlayer !== this.player) {
+          this.player = currentPlayer;
+          if (this.player) this.installObserver();
+          else if (this.observer) {
+            this.observer.disconnect();
+            this.observer = null;
+          }
+        }
+        this.check();
+        this.scheduleRetry();
+      }, 500);
     }
 
     scheduleCheck() {
@@ -60,7 +89,6 @@
       if (!this.running || !this.isAdActive()) return false;
       const button = this.findButton();
       if (!button || this.clickedButtons.has(button) || typeof button.click !== "function") return false;
-      if (this.lastClickedButton?.isConnected) return false;
       this.clickedButtons.add(button);
       this.clickedThisAd = true;
       this.lastClickedButton = button;
@@ -89,6 +117,10 @@
       if (this.pendingFrame !== null) {
         cancelAnimationFrame(this.pendingFrame);
         this.pendingFrame = null;
+      }
+      if (this.retryTimer !== null) {
+        clearTimeout(this.retryTimer);
+        this.retryTimer = null;
       }
       this.player = null;
     }

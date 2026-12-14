@@ -29,7 +29,9 @@
 
   function isVisible(element) {
     if (!element || !element.isConnected) return false;
-    const style = element.ownerDocument.defaultView.getComputedStyle(element);
+    const view = element.ownerDocument?.defaultView;
+    if (!view) return false;
+    const style = view.getComputedStyle(element);
     if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) === 0) return false;
     const rect = element.getBoundingClientRect();
     return rect.width > 0 && rect.height > 0;
