@@ -150,6 +150,18 @@ test("can handle a second ad after the first official skip control is removed", 
   global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
 });
 
+test("stopping clears retry and frame handles", () => {
+  const restore = installPlayer(makeButton());
+  const handler = new SkipHandler(() => true);
+  handler.start();
+  assert.notEqual(handler.retryTimer, null);
+  handler.stop();
+  assert.equal(handler.retryTimer, null);
+  assert.equal(handler.pendingFrame, null);
+  assert.equal(handler.running, false);
+  restore();
+});
+
 test("rebinds and recovers when the skip player is replaced", () => {
   const button = makeButton();
   let player = {

@@ -11,6 +11,7 @@
   const controller = new root.QuietTubeAdController();
   const detector = new root.QuietTubeAdDetector((adDetected) => controller.onAdState(adDetected));
   detector.onPlayerChange = () => controller.onPlayerChange();
+  detector.onAdSegmentChange = () => controller.onAdSegmentChange();
   const audio = new root.QuietTubeAudioManager();
   const skip = new root.QuietTubeSkipHandler(() => detector.adActive, () => controller.onSkipClicked());
   const navigation = new root.QuietTubeNavigationHandler((phase) => controller.onNavigation(phase));
@@ -19,7 +20,9 @@
 
   async function initialize() {
     try {
+      const settingsRevision = controller.settingsRevision;
       const settings = await storage.getSettings();
+      if (controller.settingsRevision !== settingsRevision) return;
       await controller.start(settings);
     } catch (error) {
       logger.error("Content script initialization failed", error);
@@ -27,7 +30,8 @@
   }
 
   chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
-    if (!message || typeof message.type !== "string") return false;
+    if (!message || typeof message !== "object" || Array.isArray(message)
+      || typeof message.type !== "string") return false;
 
     if (message.type === constants.MESSAGES.GET_STATUS) {
       sendResponse(controller.getStatus());
@@ -35,8 +39,15 @@
     }
 
     if (message.type === constants.MESSAGES.SET_ENABLED) {
+      if (typeof message.enabled !== "boolean") {
+        sendResponse({
+          ...controller.getStatus(),
+          error: "Invalid enabled setting. Expected a boolean."
+        });
+        return true;
+      }
       storage.getSettings().then((settings) => {
-        const next = { ...settings, enabled: Boolean(message.enabled) };
+        const next = { ...settings, enabled: message.enabled };
         storage.saveSettings(next).then(() => {
           controller.updateSettings(next);
           sendResponse(controller.getStatus());

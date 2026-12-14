@@ -3,7 +3,7 @@
 const STORAGE_KEY = "quiettube_settings";
 const DEFAULT_SETTINGS = {
   enabled: true, autoMute: true, autoSkip: true, restoreAudio: true,
-  showDebugLogs: false, notifications: "none"
+  showDebugLogs: false
 };
 
 function validate(value) {
@@ -13,8 +13,7 @@ function validate(value) {
     autoMute: typeof source.autoMute === "boolean" ? source.autoMute : DEFAULT_SETTINGS.autoMute,
     autoSkip: typeof source.autoSkip === "boolean" ? source.autoSkip : DEFAULT_SETTINGS.autoSkip,
     restoreAudio: typeof source.restoreAudio === "boolean" ? source.restoreAudio : DEFAULT_SETTINGS.restoreAudio,
-    showDebugLogs: typeof source.showDebugLogs === "boolean" ? source.showDebugLogs : DEFAULT_SETTINGS.showDebugLogs,
-    notifications: ["none", "ad-muted"].includes(source.notifications) ? source.notifications : "none"
+    showDebugLogs: typeof source.showDebugLogs === "boolean" ? source.showDebugLogs : DEFAULT_SETTINGS.showDebugLogs
   };
 }
 
@@ -32,7 +31,6 @@ async function load() {
   document.getElementById("autoSkip").checked = settings.autoSkip;
   document.getElementById("restoreAudio").checked = settings.restoreAudio;
   document.getElementById("showDebugLogs").checked = settings.showDebugLogs;
-  document.getElementById("notifications").value = settings.notifications;
 }
 
 async function save() {
@@ -41,8 +39,7 @@ async function save() {
     autoMute: document.getElementById("autoMute").checked,
     autoSkip: document.getElementById("autoSkip").checked,
     restoreAudio: document.getElementById("restoreAudio").checked,
-    showDebugLogs: document.getElementById("showDebugLogs").checked,
-    notifications: document.getElementById("notifications").value
+    showDebugLogs: document.getElementById("showDebugLogs").checked
   });
   try {
     await chrome.storage.local.set({ [STORAGE_KEY]: settings });

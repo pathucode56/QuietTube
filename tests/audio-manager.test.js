@@ -90,6 +90,67 @@ test("replaced player restores the old video and captures the new video", () => 
   assert.equal(newVideo.muted, false);
 });
 
+test("replacement restores an old unmuted video and preserves a newly muted video's baseline", () => {
+  const manager = new AudioManager();
+  const oldVideo = makeVideo(false, 0.7);
+  const newVideo = makeVideo(true, 0.3);
+  manager.captureAndMute(oldVideo);
+  manager.captureAndMute(newVideo);
+  assert.equal(oldVideo.muted, false);
+  assert.equal(oldVideo.volume, 0.7);
+  assert.equal(newVideo.muted, true);
+  assert.equal(newVideo.volume, 0.3);
+  manager.restore();
+  assert.equal(newVideo.muted, true);
+  assert.equal(newVideo.volume, 0.3);
+});
+
+test("replacement restores different old and new volume baselines independently", () => {
+  const manager = new AudioManager();
+  const oldVideo = makeVideo(false, 0.75);
+  const newVideo = makeVideo(false, 0.25);
+  manager.captureAndMute(oldVideo);
+  oldVideo.volume = 0.55;
+  manager.captureAndMute(newVideo);
+  assert.equal(oldVideo.volume, 0.55);
+  assert.equal(newVideo.muted, true);
+  assert.equal(newVideo.volume, 0.25);
+  newVideo.volume = 0.4;
+  manager.restore();
+  assert.equal(oldVideo.volume, 0.55);
+  assert.equal(newVideo.volume, 0.4);
+});
+
+test("replacement respects a manual mute change on the old video", () => {
+  const manager = new AudioManager();
+  const oldVideo = makeVideo(false, 0.7);
+  const newVideo = makeVideo(false, 0.4);
+  manager.captureAndMute(oldVideo);
+  oldVideo.muted = false;
+  oldVideo.muted = true;
+  manager.captureAndMute(newVideo);
+  assert.equal(oldVideo.muted, true);
+  assert.equal(newVideo.muted, true);
+  manager.restore();
+  assert.equal(oldVideo.muted, true);
+  assert.equal(newVideo.muted, false);
+});
+
+test("replacement correctly restores the replacement video's own state", () => {
+  const manager = new AudioManager();
+  const oldVideo = makeVideo(false, 0.8);
+  const newVideo = makeVideo(true, 0.35);
+  manager.captureAndMute(oldVideo);
+  oldVideo.volume = 0.5;
+  manager.captureAndMute(newVideo);
+  newVideo.muted = false;
+  newVideo.volume = 0.2;
+  manager.restore();
+  assert.equal(oldVideo.volume, 0.5);
+  assert.equal(newVideo.muted, false);
+  assert.equal(newVideo.volume, 0.2);
+});
+
 test("second and third consecutive ad checks keep the same video muted", () => {
   const manager = new AudioManager();
   const video = makeVideo(false, 0.8);

@@ -61,6 +61,58 @@ test("active ad state is retained while a player is temporarily missing", () => 
   global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
 });
 
+test("temporary player absence preserves ad state beyond one evaluation", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  const transitions = [];
+  let currentPlayer = player(["ad-showing"]);
+  global.QuietTubeDomUtils.findPlayer = () => currentPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  const detector = new AdDetector((active) => transitions.push(active), {
+    missingPlayerTimeout: 3000
+  });
+  detector.evaluate();
+  assert.equal(detector.adActive, true);
+
+  currentPlayer = null;
+  detector.evaluate();
+  assert.equal(detector.adActive, true);
+  assert.equal(transitions.length, 1);
+
+  detector.evaluate();
+  assert.equal(detector.adActive, true);
+  assert.equal(transitions.length, 1);
+
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});
+
+test("prolonged player absence reconciles stale active ad state", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  const transitions = [];
+  let currentPlayer = player(["ad-showing"]);
+  global.QuietTubeDomUtils.findPlayer = () => currentPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  const detector = new AdDetector((active) => transitions.push(active), {
+    missingPlayerTimeout: 1000
+  });
+  detector.evaluate();
+  currentPlayer = null;
+  const originalNow = Date.now;
+  Date.now = () => 10000;
+  detector.evaluate();
+  detector.missingSince = 8500;
+  detector.evaluate();
+  assert.equal(detector.adActive, false);
+  assert.deepEqual(transitions, [true, false]);
+  Date.now = originalNow;
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});
+
 test("ad state transitions are emitted once for consecutive ads", () => {
   const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
   const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
@@ -176,4 +228,78 @@ test("missing player is recovered by retry logic", () => {
   detector.stop();
   global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
   global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});
+
+test("stop clears stale absence and segment state before restart", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  global.QuietTubeDomUtils.findPlayer = () => player(["ad-showing"]);
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  const detector = new AdDetector(() => {});
+  detector.missingSince = 1234;
+  detector.lastAdSegmentSignature = "ad-identity";
+  detector.stop();
+  assert.equal(detector.missingSince, null);
+  assert.equal(detector.lastAdSegmentSignature, null);
+  assert.equal(detector.retryTimer, null);
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+});
+
+test("stable active-ad polls do not emit repeated segment changes", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  const originalFindVideo = global.QuietTubeDomUtils.findVideo;
+  const video = { src: "https://example.test/ad-one", currentSrc: "https://example.test/ad-one" };
+  const activePlayer = player(["ad-showing"], "present");
+  const segmentChanges = [];
+  global.QuietTubeDomUtils.findPlayer = () => activePlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  global.QuietTubeDomUtils.findVideo = () => video;
+  const detector = new AdDetector(() => {});
+  detector.onAdSegmentChange = () => segmentChanges.push(true);
+  detector.evaluate();
+  detector.evaluate();
+  detector.evaluate();
+  assert.deepEqual(segmentChanges, []);
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+  global.QuietTubeDomUtils.findVideo = originalFindVideo;
+});
+
+test("changed ad source or identity emits a segment change exactly once", () => {
+  const originalFindPlayer = global.QuietTubeDomUtils.findPlayer;
+  const originalFindHost = global.QuietTubeDomUtils.findPlayerHost;
+  const originalFindVideo = global.QuietTubeDomUtils.findVideo;
+  const video = { src: "https://example.test/ad-one", currentSrc: "https://example.test/ad-one" };
+  const activePlayer = player(["ad-showing"], "present");
+  activePlayer.getAttribute = (name) => name === "data-ad-status"
+    ? "present"
+    : name === "data-ad-creative-id"
+      ? "creative-one"
+      : null;
+  const segmentChanges = [];
+  global.QuietTubeDomUtils.findPlayer = () => activePlayer;
+  global.QuietTubeDomUtils.findPlayerHost = () => null;
+  global.QuietTubeDomUtils.findVideo = () => video;
+  const detector = new AdDetector(() => {});
+  detector.onAdSegmentChange = () => segmentChanges.push(true);
+  detector.evaluate();
+  video.src = "https://example.test/ad-two";
+  video.currentSrc = "https://example.test/ad-two";
+  detector.evaluate();
+  detector.evaluate();
+  activePlayer.getAttribute = (name) => name === "data-ad-status"
+    ? "present"
+    : name === "data-ad-creative-id"
+      ? "creative-two"
+      : null;
+  detector.evaluate();
+  detector.evaluate();
+  assert.equal(segmentChanges.length, 2);
+  detector.stop();
+  global.QuietTubeDomUtils.findPlayer = originalFindPlayer;
+  global.QuietTubeDomUtils.findPlayerHost = originalFindHost;
+  global.QuietTubeDomUtils.findVideo = originalFindVideo;
 });

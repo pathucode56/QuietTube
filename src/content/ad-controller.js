@@ -15,6 +15,7 @@
       this.navigation = null;
       this.running = false;
       this.resetTimer = null;
+      this.settingsRevision = 0;
     }
 
     setComponents(detector, audio, skip, navigation) {
@@ -52,6 +53,7 @@
     }
 
     updateSettings(settings) {
+      this.settingsRevision += 1;
       this.settings = settings;
       logger.setEnabled(settings.showDebugLogs);
       if (settings.enabled) {
@@ -94,6 +96,12 @@
 
     onSkipClicked() {
       if (this.running && this.detector?.adActive) this.state = constants.STATES.SKIP_CLICKED;
+    }
+
+    onAdSegmentChange() {
+      if (!this.running || !this.detector?.adActive) return;
+      this.skip?.beginAd();
+      this.applyAdFeatures();
     }
 
     onPlayerChange() {

@@ -6,7 +6,7 @@
   const logger = root.QuietTubeLogger;
 
   class AdDetector {
-    constructor(onStateChange) {
+    constructor(onStateChange, options = {}) {
       this.onStateChange = onStateChange;
       this.observer = null;
       this.hostObserver = null;
@@ -16,10 +16,18 @@
       this.player = null;
       this.host = null;
       this.adActive = false;
+      this.missingSince = null;
+      this.lastAdSegmentSignature = null;
       this.lastEvaluatedPlayer = null;
       this.lastEvaluatedVideo = null;
       this.pendingFrame = null;
       this.retryTimer = null;
+      this.lastAdSegmentSignature = null;
+      this.onAdSegmentChange = null;
+      this.missingSince = null;
+      this.missingPlayerTimeout = typeof options.missingPlayerTimeout === "number"
+        ? options.missingPlayerTimeout
+        : 3000;
     }
 
     detect(player = domUtils.findPlayer()) {
@@ -32,6 +40,19 @@
         || status === "playing";
       const ad = Boolean(hasClassState || hasAdAttribute);
       return { ad, ambiguous: !ad };
+    }
+
+    getAdSegmentSignature(player, video) {
+      const identityAttributes = ["data-ad-break-id", "data-ad-creative-id", "data-ad-id"];
+      const identity = identityAttributes
+        .map((name) => player.getAttribute(name) || "")
+        .join("|");
+      const source = typeof video?.currentSrc === "string" && video.currentSrc
+        ? video.currentSrc
+        : typeof video?.src === "string"
+          ? video.src
+          : "";
+      return [identity, source].join("|");
     }
 
     start() {
@@ -114,8 +135,17 @@
         this.stopObserver();
         this.stopParentObserver();
         this.player = null;
+        if (this.adActive) {
+          if (this.missingSince === null) this.missingSince = Date.now();
+          if (Date.now() - this.missingSince >= this.missingPlayerTimeout) {
+            this.missingSince = null;
+            this.lastAdSegmentSignature = null;
+            this.setAdState(false);
+          }
+        }
         return;
       }
+      this.missingSince = null;
       if (player !== this.player) {
         this.player = player;
         this.stopObserver();
@@ -128,6 +158,18 @@
       const result = this.detect(player);
       this.setAdState(result.ad);
       const video = domUtils.findVideo(player);
+      if (result.ad) {
+        const segmentSignature = this.getAdSegmentSignature(player, video);
+        if (this.lastAdSegmentSignature === null) {
+          this.lastAdSegmentSignature = segmentSignature;
+        } else if (segmentSignature !== this.lastAdSegmentSignature) {
+          this.lastAdSegmentSignature = segmentSignature;
+          logger.debug("Advertisement segment changed");
+          this.onAdSegmentChange?.(segmentSignature);
+        }
+      } else {
+        this.lastAdSegmentSignature = null;
+      }
       if (player !== this.lastEvaluatedPlayer || video !== this.lastEvaluatedVideo) {
         const notifyPlayerChange = this.lastEvaluatedPlayer !== null;
         this.lastEvaluatedPlayer = player;
@@ -182,6 +224,8 @@
       this.lastEvaluatedVideo = null;
       this.host = null;
       this.adActive = false;
+      this.missingSince = null;
+      this.lastAdSegmentSignature = null;
     }
 
     resetForNavigation() {

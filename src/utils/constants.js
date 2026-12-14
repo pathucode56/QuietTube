@@ -8,8 +8,7 @@
       autoMute: true,
       autoSkip: true,
       restoreAudio: true,
-      showDebugLogs: false,
-      notifications: "none"
+      showDebugLogs: false
     }),
     STATES: Object.freeze({
       IDLE: "IDLE",

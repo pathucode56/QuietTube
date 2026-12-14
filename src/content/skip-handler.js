@@ -21,6 +21,7 @@
     start() {
       const currentPlayer = domUtils.findPlayer();
       if (this.running && this.player === currentPlayer && this.isAdActive()) {
+        this.check();
         this.scheduleRetry();
         return;
       }
@@ -89,6 +90,11 @@
       if (!this.running || !this.isAdActive()) return false;
       const button = this.findButton();
       if (!button || this.clickedButtons.has(button) || typeof button.click !== "function") return false;
+      if (this.lastClickedButton
+        && button !== this.lastClickedButton
+        && (!this.lastClickedButton.isConnected || this.lastClickedButton !== button)) {
+        this.beginAd();
+      }
       this.clickedButtons.add(button);
       this.clickedThisAd = true;
       this.lastClickedButton = button;

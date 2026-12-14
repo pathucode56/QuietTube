@@ -41,8 +41,7 @@ See the `src/` layout for content, background, popup, options, utilities, and ic
 ## Use
 
 - Open the QuietTube popup to enable or disable the extension.
-- Use **Settings** for mute, skip, restore, logging, and notification preferences.
-- The notification preference is currently stored but does not trigger browser notifications.
+- Use **Settings** for mute, skip, restore, and logging preferences.
 - Manual skipping remains available whenever YouTube does not expose a usable control.
 
 ## Permissions

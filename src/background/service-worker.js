@@ -6,8 +6,7 @@ const DEFAULT_SETTINGS = {
   autoMute: true,
   autoSkip: true,
   restoreAudio: true,
-  showDebugLogs: false,
-  notifications: "none"
+  showDebugLogs: false
 };
 
 function validate(value) {
@@ -17,14 +16,17 @@ function validate(value) {
     autoMute: typeof source.autoMute === "boolean" ? source.autoMute : DEFAULT_SETTINGS.autoMute,
     autoSkip: typeof source.autoSkip === "boolean" ? source.autoSkip : DEFAULT_SETTINGS.autoSkip,
     restoreAudio: typeof source.restoreAudio === "boolean" ? source.restoreAudio : DEFAULT_SETTINGS.restoreAudio,
-    showDebugLogs: typeof source.showDebugLogs === "boolean" ? source.showDebugLogs : DEFAULT_SETTINGS.showDebugLogs,
-    notifications: ["none", "ad-muted"].includes(source.notifications) ? source.notifications : "none"
+    showDebugLogs: typeof source.showDebugLogs === "boolean" ? source.showDebugLogs : DEFAULT_SETTINGS.showDebugLogs
   };
 }
 
 async function updateBadge() {
   const stored = await chrome.storage.local.get(STORAGE_KEY);
-  const settings = validate(stored[STORAGE_KEY]);
+  const source = stored[STORAGE_KEY];
+  const settings = validate(source);
+  if (source && typeof source === "object" && Object.prototype.hasOwnProperty.call(source, "notifications")) {
+    await chrome.storage.local.set({ [STORAGE_KEY]: settings });
+  }
   await chrome.action.setBadgeText({ text: settings.enabled ? "" : "OFF" });
   await chrome.action.setBadgeBackgroundColor({ color: settings.enabled ? "#27d3a2" : "#6b7280" });
 }

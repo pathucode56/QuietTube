@@ -11,9 +11,6 @@ QuietTube stores only extension settings in `chrome.storage.local`, including:
 - Auto-skip preference
 - Audio restoration preference
 - Debug logging preference
-- Notification preference
-
-The notification preference is stored for the settings UI but does not currently cause notifications to be shown.
 
 The extension does not store YouTube watch history, video URLs, account identifiers, ad identifiers, or browsing history.
 
